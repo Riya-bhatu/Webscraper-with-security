@@ -1,0 +1,54 @@
+import requests
+from bs4 import BeautifulSoup
+import csv
+import re
+
+ALLOWED_DOMAIN = "@gsfcuniversity.ac.in"   
+
+def get_and_verify_email():
+    
+    while True:
+        email = input("Enter your institutional email: ").strip()
+
+        if not email:
+            print("Email cannot be empty. Please try again.")
+            continue
+
+        if not re.match(r"[^@]+@[^@]+\.[^@]+", email):
+            print("Invalid email format. Please enter a valid email.")
+            continue
+
+        if not email.endswith(ALLOWED_DOMAIN):
+            print(f"Access denied! Only {ALLOWED_DOMAIN} emails are allowed.")
+            return False
+
+        print(f"Email verified successfully: {email}\n")
+        return True
+
+if get_and_verify_email():  
+    print("Starting web scraping...\n")
+
+    url = "https://quotes.toscrape.com/"
+    response = requests.get(url)
+
+    if response.status_code == 200:
+        soup = BeautifulSoup(response.text, "html.parser")
+        quotes = soup.find_all("span", class_="text")
+        authors = soup.find_all("small", class_="author")
+
+        for i in range(len(quotes)):
+            print(f"Quote: {quotes[i].text}")
+            print(f"Author: {authors[i].text}")
+            print("-" * 50)
+
+        with open("quotes.csv", "w", newline="", encoding="utf-8") as f:
+            writer = csv.writer(f)
+            writer.writerow(["Quote", "Author"])
+            for i in range(len(quotes)):
+                writer.writerow([quotes[i].text, authors[i].text])
+
+        print("Data saved to quotes.csv successfully!")
+    else:
+        print(f" Failed to access the website. Status code: {response.status_code}")
+else:
+    print(" Scraping not allowed without valid institutional email.")
